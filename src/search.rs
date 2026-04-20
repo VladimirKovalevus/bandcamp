@@ -1,7 +1,6 @@
-use crate::error::{Error, SerdeSnafu};
+use crate::error::Error;
 use crate::util::{AlbumImage, Image, get_url};
 use serde::{Deserialize, Deserializer};
-use snafu::ResultExt;
 use url::form_urlencoded::byte_serialize;
 
 const SEARCH_ENDPOINT: &str = "https://bandcamp.com/api/fuzzysearch/2/app_autocomplete";
@@ -112,7 +111,7 @@ pub struct SearchResultItemFan {
     pub name: String,
     pub username: String,
     pub collection_size: u64,
-    pub genre_name: String,
+    pub genre_name: Option<String>,
     pub url: String,
 }
 
@@ -123,7 +122,9 @@ pub async fn search(query: &str) -> Result<Vec<SearchResultItem>, Error> {
         SEARCH_ENDPOINT, escaped_query
     ))
     .await?;
-    let result: SearchResult = serde_json::from_str(&result).context(SerdeSnafu)?;
+    let result: SearchResult = serde_json::from_str(&result).map_err(|e| {
+        Error::SerdeError { source: e }
+    })?;
     Ok(result.results)
 }
 
